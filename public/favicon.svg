@@ -1,25 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a3f48"/>
-      <stop offset="1" stop-color="#262a31"/>
+    <linearGradient id="bg" x1="0.15" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#4b98f5"/>
+      <stop offset="0.55" stop-color="#2a6fdc"/>
+      <stop offset="1" stop-color="#1846a3"/>
     </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a283f"/>
+      <stop offset="1" stop-color="#0b1322"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#e3ebf7"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#0b1a3d" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#0b1a3d" stop-opacity="0"/>
+    </radialGradient>
     <clipPath id="tile"><rect width="512" height="512" rx="115"/></clipPath>
   </defs>
   <g clip-path="url(#tile)">
     <rect width="512" height="512" fill="url(#bg)"/>
-    <circle cx="256" cy="318" r="182" fill="#131417"/>
-    <g fill="#f6f3ec">
-      <circle cx="204" cy="300" r="80"/>
-      <circle cx="308" cy="300" r="80"/>
-      <ellipse cx="256" cy="372" rx="118" ry="104"/>
-    </g>
-    <circle cx="214" cy="292" r="17" fill="#131417"/>
-    <circle cx="298" cy="292" r="17" fill="#131417"/>
-    <circle cx="220" cy="286" r="5" fill="#fff"/>
-    <circle cx="304" cy="286" r="5" fill="#fff"/>
-    <circle cx="178" cy="338" r="15" fill="#f28b8d" opacity=".55"/>
-    <circle cx="334" cy="338" r="15" fill="#f28b8d" opacity=".55"/>
-    <path d="M226 320 Q256 309 286 320 Q272 352 256 358 Q240 352 226 320 Z" fill="#f5a524"/>
+    <ellipse cx="262" cy="440" rx="120" ry="15" fill="url(#shadow)"/>
+    <path d="M250 92C292 92 322 120 326 158C330 200 360 250 364 318C368 392 318 432 252 432C192 432 150 396 152 330C154 262 186 222 190 170C194 120 214 92 250 92Z" fill="url(#body)"/>
+    <path d="M206 226C190 270 182 314 186 360C198 326 208 286 212 244Z" fill="#ffffff" opacity=".07"/>
+    <path d="M316 178C326 220 352 262 352 322C352 384 316 418 258 420C286 396 292 360 290 316C288 262 296 214 316 178Z" fill="url(#belly)"/>
+    <path d="M315 174C327 183 331 199 326 216C318 206 312 192 315 174Z" fill="#ffc857"/>
+    <path d="M322 147C341 151 357 158 370 168C356 173 339 176 321 177Z" fill="#f6b23e"/>
+    <circle cx="289" cy="139" r="8.5" fill="#ffffff"/>
   </g>
 </svg>

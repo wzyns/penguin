@@ -1,6 +1,6 @@
 import { createAppleSplashScreens, defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config'
 
-const background = '#2b2f36'
+const background = '#1f56be'
 
 export default defineConfig({
   headLinkOptions: { preset: '2023' },
