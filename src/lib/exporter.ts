@@ -99,8 +99,8 @@ pre{background:#f6f6f6;padding:.8em 1em;border-radius:6px;overflow:auto}pre code
 blockquote{margin:0;padding-left:1em;border-left:3px solid #ddd;color:#666}
 img{max-width:100%;border-radius:4px}
 table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3em .6em}
-.hashtag{color:#c0392b;background:#fbeaea;border-radius:4px;padding:0 .3em;font-size:.92em}
-.wikilink{color:#c0392b;text-decoration:underline}
+.hashtag{color:#1d63c4;background:#e8f1fc;border-radius:4px;padding:0 .3em;font-size:.92em}
+.wikilink{color:#2a7ae2;text-decoration:underline}
 li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
 hr{border:none;border-top:1px solid #ddd;margin:1.5em 0}
 @media print{body{margin:0;max-width:none}}
