@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { closeNote, duplicate, newNote, openNote, openTag, pin, trash } from './actions'
 import { EditorPane } from './components/EditorPane'
-import { isMac, useMediaQuery } from './components/hooks'
+import { isMac, useMediaQuery, usePreventStraySelection } from './components/hooks'
 import { InfoPanel } from './components/InfoPanel'
 import { NoteList } from './components/NoteList'
 import { OverlayRoot, openLightbox, toast } from './components/overlay'
@@ -334,6 +334,7 @@ export default function App() {
   useRouting()
   useShortcuts()
   useEdgeSwipeBack()
+  usePreventStraySelection()
 
   useEffect(() => {
     if (data.loaded) void seedWelcomeNotes()

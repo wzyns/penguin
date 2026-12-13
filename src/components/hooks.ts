@@ -19,6 +19,7 @@ export function useLongPress(onLongPress: (pos: { x: number; y: number }) => voi
       clear()
       timer.current = window.setTimeout(() => {
         fired.current = true
+        clearStraySelection()
         navigator.vibrate?.(10)
         onLongPress(start.current!)
       }, ms)
@@ -112,4 +113,30 @@ export function useSheetDrag(onClose: () => void) {
   }
 
   return { sheetRef, backdropRef, handlers, close }
+}
+
+/** 텍스트 선택을 허용하는 곳(편집기 본문, 입력 칸)인지 확인합니다. */
+export function isSelectableTarget(target: EventTarget | Node | null): boolean {
+  const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null
+  return !!el?.closest('input, textarea, select, .cm-content')
+}
+
+/** 편집기·입력 칸 밖에 잡힌 선택 영역을 지웁니다. */
+export function clearStraySelection() {
+  const sel = window.getSelection()
+  if (sel && sel.rangeCount && !isSelectableTarget(sel.anchorNode)) sel.removeAllRanges()
+}
+
+/**
+ * 편집기와 입력 칸 밖에서는 텍스트 선택이 시작되지 않게 막습니다.
+ * CSS(user-select)만으로는 iOS에서 길게 누를 때 선택이 생기는 경우가 있어 함께 씁니다.
+ */
+export function usePreventStraySelection() {
+  useEffect(() => {
+    const onSelectStart = (e: Event) => {
+      if (!isSelectableTarget(e.target)) e.preventDefault()
+    }
+    document.addEventListener('selectstart', onSelectStart)
+    return () => document.removeEventListener('selectstart', onSelectStart)
+  }, [])
 }
