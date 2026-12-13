@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>Penguin</title>
+    <meta name="description" content="마크다운으로 쓰는 노트 앱" />
+    <meta name="theme-color" content="#f5f5f4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Penguin" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <script>
+      // 첫 화면이 그려지기 전에 저장된 테마의 배경색을 칠해 흰 화면 깜빡임을 막습니다.
+      ;(function () {
+        try {
+          var s = (JSON.parse(localStorage.getItem('penguin-settings') || '{}').state) || {}
+          var mode = s.themeMode || 'system'
+          var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+          var bg = {
+            penguin: '#f5f5f4', paper: '#f5f1ea', frost: '#f7f8fa', 'solarized-light': '#f5efdc',
+            'penguin-dark': '#242528', midnight: '#141518', 'solarized-dark': '#002833', dracula: '#232530', nord: '#2b303b'
+          }[dark ? s.darkTheme || 'penguin-dark' : s.lightTheme || 'penguin'] || (dark ? '#242528' : '#f5f5f4')
+          var root = document.documentElement
+          root.style.background = bg
+          root.style.colorScheme = dark ? 'dark' : 'light'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', bg)
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
