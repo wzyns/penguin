@@ -244,7 +244,6 @@ mark {
   padding: 2px 8px calc(16px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  scrollbar-width: thin;
 }
 
 .side-row {
@@ -376,7 +375,6 @@ mark {
   overflow-x: hidden;
   outline: none;
   padding-bottom: calc(80px + var(--safe-bottom));
-  scrollbar-width: thin;
 }
 
 .swipe-wrap {
@@ -1589,4 +1587,44 @@ img {
 .font-name {
   font-size: 12px;
   color: var(--muted);
+}
+
+/* ---------- 스크롤바 ---------- */
+
+/*
+ * macOS 오버레이 스크롤바처럼 얇고 둥근 막대만 보이게 합니다.
+ * 막대는 스크롤 영역에 마우스를 올렸을 때만 나타나고, 색은 그 영역의 글자색을 옅게 써서
+ * 어두운 사이드바와 밝은 목록·편집기에서 모두 자연스럽게 보입니다.
+ */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+    background-color: transparent;
+    min-height: 40px;
+  }
+  :hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, currentColor 22%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in srgb, currentColor 38%, transparent);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 25%, transparent) transparent;
+  }
 }
