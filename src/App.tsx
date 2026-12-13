@@ -187,15 +187,21 @@ const isEditing = () => {
 /** 단축키 처리기에서 최신 노트 데이터를 읽기 위한 스냅숏입니다. */
 const useDataSnapshot: { byId?: Map<string, import('./db/db').Note> } = {}
 
-function useEdgeSwipeBack() {
+/** 스와이프 뒤로 가기를 시작하지 않을 영역입니다. (가로 스크롤, 입력 칸, 메뉴·시트 등) */
+const SWIPE_IGNORE =
+  '.kb-toolbar, .swipe-actions, .swipe-content.open, input, textarea, select, .cm-panels, .cm-tooltip, .menu, .dialog, .settings, .info-panel'
+
+function useSwipeBack() {
   useEffect(() => {
     /**
-     * iOS 내비게이션처럼 왼쪽 가장자리에서 손가락을 따라 화면을 밀어 뒤로 갑니다.
+     * iOS 내비게이션처럼 화면 어디서든 오른쪽으로 밀면 손가락을 따라 이전 화면으로 돌아갑니다.
      * 끌고 있는 동안에는 CSS 전환을 끄고 직접 위치를 정하며, 손을 떼면 속도와 거리로 완료 여부를 정합니다.
+     * 길게 누른 뒤 끄는 동작(글자 선택)과 왼쪽 스와이프(목록 행 동작)는 건드리지 않습니다.
      */
     type Drag = {
       startX: number
       startY: number
+      startT: number
       lastX: number
       lastT: number
       v: number
@@ -212,14 +218,26 @@ function useEdgeSwipeBack() {
       drag = null
       if (e.touches.length !== 1 || !matchMedia('(max-width: 700px)').matches) return
       const t = e.touches[0]
-      if (t.clientX > 28) return
+      if ((e.target as Element | null)?.closest?.(SWIPE_IGNORE)) return
       const pane = useUI.getState().mobilePane
       if (pane === 'sidebar' || document.querySelector('.overlay-backdrop, .info-sheet-backdrop')) return
       const root = app()
       const top = root?.querySelector<HTMLElement>(pane === 'editor' ? '.editor-pane' : '.note-list')
       const under = root?.querySelector<HTMLElement>(pane === 'editor' ? '.note-list' : '.sidebar')
       if (!root || !top || !under) return
-      drag = { startX: t.clientX, startY: t.clientY, lastX: t.clientX, lastT: e.timeStamp, v: 0, active: false, pane, top, under, width: root.clientWidth }
+      drag = {
+        startX: t.clientX,
+        startY: t.clientY,
+        startT: e.timeStamp,
+        lastX: t.clientX,
+        lastT: e.timeStamp,
+        v: 0,
+        active: false,
+        pane,
+        top,
+        under,
+        width: root.clientWidth,
+      }
     }
 
     const onMove = (e: TouchEvent) => {
@@ -229,8 +247,12 @@ function useEdgeSwipeBack() {
       const dx = t.clientX - d.startX
       const dy = t.clientY - d.startY
       if (!d.active) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-        if (Math.abs(dy) > Math.abs(dx) || dx < 0) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        // 가로로 확실히 오른쪽이고, 누르자마자 민 경우에만 뒤로 가기로 봅니다.
+        const horizontal = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.3
+        const quick = e.timeStamp - d.startT < 350
+        const selecting = !(window.getSelection()?.isCollapsed ?? true) && d.pane === 'editor'
+        if (!horizontal || !quick || selecting) {
           drag = null
           return
         }
@@ -344,7 +366,7 @@ export default function App() {
   useBridge()
   useRouting()
   useShortcuts()
-  useEdgeSwipeBack()
+  useSwipeBack()
   usePreventStraySelection()
 
   useEffect(() => {

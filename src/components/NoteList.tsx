@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
-import { archive, emptyTrashAction, newNote, openNote, pin, trash } from '../actions'
+import { archive, deleteForever, emptyTrashAction, newNote, openNote, pin, restore, trash } from '../actions'
 import type { Note } from '../db/db'
 import { attachmentUrl } from '../db/repo'
 import { ATTACHMENT_SCHEME } from '../lib/analyze'
@@ -40,21 +40,43 @@ function Thumbnail({ src }: { src: string }) {
   return <img className="note-thumb" src={url} alt="" loading="lazy" />
 }
 
-/** 터치로 왼쪽·오른쪽으로 밀어 고정·보관·휴지통 동작을 실행합니다. */
+const SWIPE_BUTTON_WIDTH = 72
+
+/**
+ * 목록 행을 왼쪽으로 밀면 고정·보관·휴지통 버튼이 나오고, 끝까지 밀면 바로 휴지통으로 옮깁니다.
+ * 오른쪽으로 미는 동작은 화면 뒤로 가기에 양보합니다. (열린 행은 오른쪽으로 밀어 닫습니다.)
+ */
 function SwipeRow({ note, children }: { note: Note; children: ReactNode }) {
   const [dx, setDx] = useState(0)
   const [animating, setAnimating] = useState(false)
-  const start = useRef<{ x: number; y: number; locked: 'h' | 'v' | null } | null>(null)
+  const start = useRef<{ x: number; y: number; base: number; locked: 'h' | 'v' | 'back' | null } | null>(null)
   const width = useRef(320)
+
+  const close = () => {
+    setAnimating(true)
+    setDx(0)
+  }
+  const buttons: { key: string; cls: string; icon: string; label: string; run: () => void }[] = note.trashed
+    ? [
+        { key: 'restore', cls: 'archive', icon: 'restore', label: '복원', run: () => void restore([note.id]) },
+        { key: 'delete', cls: 'trash', icon: 'trash', label: '삭제', run: () => void deleteForever([note.id]) },
+      ]
+    : [
+        { key: 'pin', cls: 'pin', icon: 'pin', label: note.pinned ? '고정 해제' : '고정', run: () => void pin([note.id], !note.pinned) },
+        {
+          key: 'archive',
+          cls: 'archive',
+          icon: 'archive',
+          label: note.archived ? '꺼내기' : '보관',
+          run: () => void archive([note.id], !note.archived),
+        },
+        { key: 'trash', cls: 'trash', icon: 'trash', label: '휴지통', run: () => void trash([note.id]) },
+      ]
+  const openWidth = buttons.length * SWIPE_BUTTON_WIDTH
 
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]
-    // 왼쪽 가장자리는 화면 뒤로 가기 스와이프에 양보합니다.
-    if (t.clientX <= 28) {
-      start.current = null
-      return
-    }
-    start.current = { x: t.clientX, y: t.clientY, locked: null }
+    start.current = { x: t.clientX, y: t.clientY, base: dx, locked: null }
     width.current = (e.currentTarget as HTMLElement).offsetWidth
     setAnimating(false)
   }
@@ -66,11 +88,11 @@ function SwipeRow({ note, children }: { note: Note; children: ReactNode }) {
     const my = t.clientY - s.y
     if (!s.locked) {
       if (Math.abs(mx) < 8 && Math.abs(my) < 8) return
-      s.locked = Math.abs(mx) > Math.abs(my) ? 'h' : 'v'
+      if (Math.abs(mx) <= Math.abs(my)) s.locked = 'v'
+      else s.locked = mx > 0 && s.base === 0 ? 'back' : 'h'
     }
     if (s.locked !== 'h') return
-    if (note.trashed && mx > 0) return
-    setDx(Math.max(-width.current, Math.min(width.current * 0.5, mx)))
+    setDx(Math.max(-width.current, Math.min(0, s.base + mx)))
   }
   const onTouchEnd = () => {
     const s = start.current
@@ -78,55 +100,34 @@ function SwipeRow({ note, children }: { note: Note; children: ReactNode }) {
     if (!s || s.locked !== 'h') return
     setAnimating(true)
     const w = width.current
-    if (dx < -w * 0.45) {
+    if (!note.trashed && dx < -w * 0.6) {
       setDx(-w)
       setTimeout(() => void trash([note.id]), 160)
       return
     }
-    if (dx < -70) {
-      setDx(-140)
-      return
-    }
-    if (dx > 70) {
-      void pin([note.id], !note.pinned)
-    }
-    setDx(0)
+    setDx(dx < -openWidth / 2 ? -openWidth : 0)
   }
 
   return (
     <div className="swipe-wrap">
-      <div className="swipe-actions left" style={{ opacity: dx > 0 ? 1 : 0 }} aria-hidden={dx <= 0}>
-        <span className="swipe-btn pin">
-          <Icon name="pin" />
-          {note.pinned ? '고정 해제' : '고정'}
-        </span>
-      </div>
       <div className="swipe-actions right" style={{ opacity: dx < 0 ? 1 : 0 }} aria-hidden={dx >= 0}>
-        {!note.trashed && (
+        {buttons.map((b) => (
           <button
-            className="swipe-btn archive"
+            key={b.key}
+            className={`swipe-btn ${b.cls}`}
+            style={{ width: dx < -openWidth ? Math.round(-dx / buttons.length) : SWIPE_BUTTON_WIDTH }}
             onClick={() => {
-              setDx(0)
-              void archive([note.id], !note.archived)
+              close()
+              b.run()
             }}
           >
-            <Icon name="archive" />
-            {note.archived ? '꺼내기' : '보관'}
+            <Icon name={b.icon} />
+            {b.label}
           </button>
-        )}
-        <button
-          className="swipe-btn trash"
-          onClick={() => {
-            setDx(0)
-            void trash([note.id])
-          }}
-        >
-          <Icon name="trash" />
-          휴지통
-        </button>
+        ))}
       </div>
       <div
-        className={`swipe-content${animating ? ' animating' : ''}`}
+        className={`swipe-content${animating ? ' animating' : ''}${dx < 0 ? ' open' : ''}`}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
