@@ -210,9 +210,13 @@ export function EditorPane() {
     const onHide = () => document.visibilityState === 'hidden' && flushRef.current()
     document.addEventListener('visibilitychange', onHide)
     window.addEventListener('pagehide', () => flushRef.current())
+    // 글꼴 파일이 늦게 도착하면 줄 높이가 바뀌므로 다시 잽니다.
+    const onFonts = () => view.requestMeasure()
+    document.fonts?.addEventListener('loadingdone', onFonts)
     return () => {
       flushRef.current()
       document.removeEventListener('visibilitychange', onHide)
+      document.fonts?.removeEventListener('loadingdone', onFonts)
       view.destroy()
       viewRef.current = null
     }

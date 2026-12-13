@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEFAULT_FONT, FONTS } from '../lib/fonts'
 import type { SortBy, SortDir } from '../lib/sections'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -34,7 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   themeMode: 'system',
   lightTheme: 'penguin',
   darkTheme: 'penguin-dark',
-  font: 'system',
+  font: DEFAULT_FONT,
   fontSize: 16,
   lineHeight: 1.6,
   lineWidth: 42,
@@ -70,26 +71,21 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: 'penguin-settings',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<SettingsStore>
         // v2: '마크다운 숨기기'를 기본으로 켭니다. 이전에 저장된 설정에도 적용합니다.
         if (version < 2) state.hideMarkdown = true
+        // v3: 편집기 기본 글꼴을 시스템 글꼴에서 Pretendard로 바꾸고, 없어진 글꼴은 가까운 글꼴로 옮깁니다.
+        if (version < 3) {
+          const moved: Record<string, string> = { serif: 'new-york', mono: 'jetbrains-mono', charter: 'noto-serif-kr', georgia: 'noto-serif-kr' }
+          const font = state.font ?? 'system'
+          state.font = moved[font] ?? (FONTS.some((f) => f.id === font) && font !== 'system' ? font : DEFAULT_FONT)
+        }
         return state as SettingsStore
       },
     },
   ),
 )
 
-export const FONTS: { id: string; label: string; stack: string }[] = [
-  { id: 'system', label: '시스템', stack: '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif' },
-  { id: 'rounded', label: '둥근 시스템', stack: 'ui-rounded, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif' },
-  { id: 'avenir', label: 'Avenir Next', stack: '"Avenir Next", Avenir, "Apple SD Gothic Neo", system-ui, sans-serif' },
-  { id: 'helvetica', label: 'Helvetica Neue', stack: '"Helvetica Neue", Helvetica, "Apple SD Gothic Neo", Arial, sans-serif' },
-  { id: 'serif', label: 'New York', stack: 'ui-serif, "New York", "AppleMyungjo", Georgia, serif' },
-  { id: 'charter', label: 'Charter', stack: 'Charter, "Bitstream Charter", "AppleMyungjo", Georgia, serif' },
-  { id: 'georgia', label: 'Georgia', stack: 'Georgia, "AppleMyungjo", serif' },
-  { id: 'mono', label: 'SF Mono', stack: 'ui-monospace, "SF Mono", Menlo, "Apple SD Gothic Neo", monospace' },
-]
-
-export const fontStack = (id: string) => (FONTS.find((f) => f.id === id) ?? FONTS[0]).stack
+export { fontStack } from '../lib/fonts'

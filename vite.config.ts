@@ -24,11 +24,23 @@ export default defineConfig({
         categories: ['productivity'],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // 기본 글꼴(Pretendard)은 설치할 때 미리 받아 두고, 다른 글꼴은 처음 쓸 때 받아 캐시합니다.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}', '**/PretendardVariable*.woff2'],
         globIgnores: ['**/apple-splash-*'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => request.destination === 'font' || /\.woff2?$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'penguin-fonts',
+              expiration: { maxEntries: 2000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
       devOptions: { enabled: false },
     }),

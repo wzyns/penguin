@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { changeLockPassword, ensureLockKey, lockNow } from '../actions'
 import { eraseAllData, getLockConfig } from '../db/repo'
-import { FONTS, useSettings, type Settings as SettingsShape } from '../store/settings'
+import { FONT_GROUP_LABELS, FONTS, loadAllFonts, type FontGroup } from '../lib/fonts'
+import { useSettings, type Settings as SettingsShape } from '../store/settings'
 import { useUI } from '../store/ui'
 import { THEMES, type Theme } from '../styles/themes'
 import { modKey } from './hooks'
@@ -157,12 +158,44 @@ function ThemesTab() {
   )
 }
 
+function FontPicker() {
+  const current = useSettings((s) => s.font)
+  // 미리보기를 위해 글꼴 CSS를 모두 불러옵니다. 실제 파일은 미리보기 글자만큼만 내려받습니다.
+  useEffect(() => {
+    void loadAllFonts()
+  }, [])
+  const groups = (Object.keys(FONT_GROUP_LABELS) as FontGroup[]).map((g) => ({ g, fonts: FONTS.filter((f) => f.group === g) }))
+  return (
+    <div className="font-picker">
+      {groups.map(({ g, fonts }) => (
+        <div key={g}>
+          <h3 className="set-section">{FONT_GROUP_LABELS[g]}</h3>
+          <div className="font-grid">
+            {fonts.map((f) => (
+              <button
+                key={f.id}
+                className={`font-card${f.id === current ? ' selected' : ''}`}
+                aria-pressed={f.id === current}
+                onClick={() => useSettings.getState().set({ font: f.id })}
+              >
+                <span className="font-sample" style={{ fontFamily: f.stack }}>
+                  가나다 Aa
+                </span>
+                <span className="font-name">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function TypographyTab() {
   return (
     <>
-      <Row label="글꼴">
-        <Select k="font" options={FONTS.map((f) => ({ value: f.id, label: f.label }))} />
-      </Row>
+      <FontPicker />
+      <h3 className="set-section">크기와 간격</h3>
       <Row label="글자 크기">
         <Slider k="fontSize" min={12} max={26} step={1} format={(v) => `${v}pt`} />
       </Row>
@@ -175,7 +208,7 @@ function TypographyTab() {
       <Row label="문단 간격">
         <Slider k="paragraphSpacing" min={0} max={1.5} step={0.05} format={(v) => `${v.toFixed(2)}em`} />
       </Row>
-      <div className="typo-preview">
+      <div className="typo-preview" style={{ fontFamily: 'var(--editor-font)' }}>
         <div className="typo-h1">제목 미리보기</div>
         <p>
           Penguin은 <strong>마크다운</strong>으로 쓰는 노트입니다. <mark>하이라이트</mark>, <span className="tok-hashtag cm-hashtag">#태그</span>와

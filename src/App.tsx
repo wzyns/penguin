@@ -13,7 +13,8 @@ import { addAttachment, attachmentMarkdown, attachmentUrl } from './db/repo'
 import { bridge } from './editor/bridge'
 import { saveFile } from './lib/files'
 import { resolveWikiTarget, useData } from './store/data'
-import { fontStack, useSettings } from './store/settings'
+import { fontStack, loadFont } from './lib/fonts'
+import { useSettings } from './store/settings'
 import { useUI, type Layout } from './store/ui'
 import { themeById } from './styles/themes'
 import { seedWelcomeNotes } from './welcome'
@@ -32,6 +33,10 @@ function useTheme() {
     root.dataset.dark = String(theme.dark)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.vars['--list-bg'])
   }, [theme])
+
+  useEffect(() => {
+    void loadFont(s.font)
+  }, [s.font])
 
   useEffect(() => {
     const root = document.documentElement.style
