@@ -12,6 +12,8 @@ import {
 import type { Note } from '../db/db'
 import { readNoteText } from '../db/repo'
 import type { ExportFormat } from '../lib/exporter'
+import { fontStack } from '../lib/fonts'
+import { useSettings } from '../store/settings'
 import { useUI } from '../store/ui'
 import { modKey } from './hooks'
 import { showMenu, toast, type MenuItem } from './overlay'
@@ -26,12 +28,13 @@ export function noteLink(id: string) {
   return `${location.origin}${location.pathname}#/note/${id}`
 }
 
-async function doExport(note: Note, format: ExportFormat) {
+/** 노트를 내보냅니다. HTML·PDF는 편집기에서 고른 글꼴로 만듭니다. */
+export async function exportNoteAs(note: Note, format: ExportFormat) {
   const text = await textOf(note)
   if (text === null) return
   try {
     const { exportNote } = await import('../lib/exporter')
-    await exportNote(note, text, format)
+    await exportNote(note, text, format, fontStack(useSettings.getState().font))
   } catch (e) {
     toast(`내보내지 못했습니다: ${(e as Error).message}`)
   }
@@ -39,10 +42,10 @@ async function doExport(note: Note, format: ExportFormat) {
 
 export function exportMenu(note: Note): MenuItem[] {
   return [
-    { label: 'Markdown (.md)', icon: 'export', onSelect: () => void doExport(note, 'md') },
-    { label: '일반 텍스트 (.txt)', icon: 'export', onSelect: () => void doExport(note, 'txt') },
-    { label: 'HTML (.html)', icon: 'export', onSelect: () => void doExport(note, 'html') },
-    { label: 'PDF (인쇄)', icon: 'export', onSelect: () => void doExport(note, 'pdf') },
+    { label: 'PDF로 저장·인쇄', icon: 'export', shortcut: `${modKey}P`, onSelect: () => void exportNoteAs(note, 'pdf') },
+    { label: 'Markdown (.md)', icon: 'export', onSelect: () => void exportNoteAs(note, 'md') },
+    { label: 'HTML (.html)', icon: 'export', onSelect: () => void exportNoteAs(note, 'html') },
+    { label: '일반 텍스트 (.txt)', icon: 'export', onSelect: () => void exportNoteAs(note, 'txt') },
   ]
 }
 

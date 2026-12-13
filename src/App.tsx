@@ -4,6 +4,7 @@ import { closeNote, duplicate, newNote, openNote, openTag, pin, trash } from './
 import { EditorPane } from './components/EditorPane'
 import { isMac, useMediaQuery, usePreventStraySelection } from './components/hooks'
 import { InfoPanel } from './components/InfoPanel'
+import { exportNoteAs } from './components/noteMenu'
 import { NoteList } from './components/NoteList'
 import { OverlayRoot, openLightbox, toast } from './components/overlay'
 import { SettingsDialog } from './components/Settings'
@@ -150,6 +151,11 @@ function useShortcuts() {
         if (ui.layout === 1) ui.setLayout(2)
         ui.setMobilePane('list')
         ui.focusSearch()
+      } else if (key === 'p' && !e.shiftKey && !e.altKey) {
+        // ⌘P: 앱 화면 대신 노트만 문서로 인쇄합니다.
+        e.preventDefault()
+        const note = ui.selectedId ? useDataSnapshot.byId?.get(ui.selectedId) : undefined
+        if (note) void exportNoteAs(note, 'pdf')
       } else if (key === ',') {
         e.preventDefault()
         ui.openSettings()

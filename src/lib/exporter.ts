@@ -85,31 +85,108 @@ export function renderNoteHtml(text: string, resolve: (id: string) => string | u
         token.href = resolve(token.href.slice(ATTACHMENT_SCHEME.length)) ?? token.href
       }
     },
+    renderer: {
+      // 비활성 input 대신 인쇄에서도 또렷한 체크 표시를 씁니다.
+      checkbox({ checked }) {
+        return `<span class="task-box${checked ? ' done' : ''}" aria-hidden="true"></span>`
+      },
+    },
   })
   return marked.parse(text, { async: false }) as string
 }
 
 const EXPORT_CSS = `
-body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;color:#222;max-width:44em;margin:2em auto;padding:0 1.2em}
-h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.2em 0 .4em}
-h1{font-size:1.9em}h2{font-size:1.5em}h3{font-size:1.25em}
-mark{background:#fff3a3;padding:0 .1em;border-radius:2px}
-code{font:.9em ui-monospace,Menlo,monospace;background:#f3f3f3;padding:.1em .3em;border-radius:4px}
-pre{background:#f6f6f6;padding:.8em 1em;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
-blockquote{margin:0;padding-left:1em;border-left:3px solid #ddd;color:#666}
-img{max-width:100%;border-radius:4px}
-table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3em .6em}
+:root{--font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);font-size:16px;line-height:1.7;color:#1f2328;max-width:44em;margin:2.5em auto;padding:0 1.4em;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.4em 0 .5em;font-weight:700;letter-spacing:-.01em}
+h1{font-size:1.75em;margin-top:0}h2{font-size:1.4em}h3{font-size:1.18em}h4,h5,h6{font-size:1em}
+p{margin:0 0 .8em}
+ul,ol{margin:0 0 .8em;padding-left:1.4em}li{margin:.15em 0}li>ul,li>ol{margin:.15em 0 0}
+mark{background:#fff1a8;color:inherit;padding:0 .12em;border-radius:2px}
+code{font-family:var(--mono);font-size:.86em;background:#f2f4f7;color:#0e7490;padding:.12em .32em;border-radius:4px}
+pre{background:#f6f8fa;padding:.9em 1.1em;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:0 0 1em}
+pre code{background:none;color:inherit;padding:0;font-size:.85em}
+blockquote{margin:0 0 1em;padding:.1em 0 .1em 1em;border-left:3px solid #2a7ae2;color:#57606a}
+img{max-width:100%;height:auto;border-radius:4px}
+table{border-collapse:collapse;margin:0 0 1em;font-size:.92em}th,td{border:1px solid #d0d7de;padding:.35em .7em;text-align:left}th{background:#f6f8fa}
+a{color:#1d63c4;text-decoration:none}
 .hashtag{color:#1d63c4;background:#e8f1fc;border-radius:4px;padding:0 .3em;font-size:.92em}
-.wikilink{color:#2a7ae2;text-decoration:underline}
-li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
-hr{border:none;border-top:1px solid #ddd;margin:1.5em 0}
-@media print{body{margin:0;max-width:none}}
+.wikilink{color:#1d63c4;text-decoration:underline;text-underline-offset:2px}
+li:has(>.task-box),li:has(>p>.task-box){list-style:none;margin-left:-1.4em}
+.task-box{display:inline-block;width:.9em;height:.9em;margin-right:.45em;vertical-align:-.1em;border:1.5px solid #8c959f;border-radius:3px;position:relative}
+.task-box.done{background:#2a7ae2;border-color:#2a7ae2}
+.task-box.done::after{content:"";position:absolute;left:.24em;top:.05em;width:.22em;height:.48em;border:solid #fff;border-width:0 .12em .12em 0;transform:rotate(45deg)}
+li:has(>.task-box.done){color:#8c959f}
+hr{border:none;border-top:1px solid #d0d7de;margin:1.6em 0}
 `
 
-export function htmlDocument(title: string, body: string): string {
-  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(
-    title || '제목 없음',
-  )}</title><style>${EXPORT_CSS}</style></head><body>${body}</body></html>`
+/**
+ * 인쇄(PDF)용 추가 규칙입니다.
+ * 브라우저가 여백에 찍는 머리글(사이트 이름·날짜)과 바닥글(URL·쪽 번호)이 들어갈 자리가 없도록 페이지 여백을 0으로 두고,
+ * 모든 쪽에 반복되는 표 머리·바닥(thead·tfoot)으로 위아래 여백을 대신 만듭니다.
+ */
+const PRINT_CSS = `
+@page{size:auto;margin:0}
+html,body{background:#fff}
+body{max-width:none;margin:0;padding:0 18mm;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.print-frame{width:100%;border-collapse:collapse;margin:0;font-size:inherit}
+.print-frame>thead>tr>td,.print-frame>tfoot>tr>td,.print-frame>tbody>tr>td{border:none;padding:0;background:none}
+.page-space{height:16mm}
+h1,h2,h3,h4,h5,h6{break-after:avoid;page-break-after:avoid}
+pre,blockquote,img,table:not(.print-frame),li{break-inside:avoid;page-break-inside:avoid}
+p{orphans:3;widows:3}
+`
+
+export interface HtmlDocumentOptions {
+  /** 인쇄(PDF)용 문서로 만듭니다. */
+  print?: boolean
+  /** 본문 글꼴 스택 (편집기 글꼴) */
+  fontStack?: string
+  /** 함께 넣을 @font-face 규칙 */
+  fontFaceCss?: string
+  /** 글꼴 파일 같은 상대 경로를 풀 기준 주소 */
+  baseHref?: string
+}
+
+export function htmlDocument(title: string, body: string, opts: HtmlDocumentOptions = {}): string {
+  const head = [
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    opts.baseHref ? `<base href="${escapeHtml(opts.baseHref)}">` : '',
+    `<title>${escapeHtml(title || '제목 없음')}</title>`,
+    `<style>${opts.fontFaceCss ?? ''}${EXPORT_CSS}${opts.fontStack ? `:root{--font:${opts.fontStack}}` : ''}${opts.print ? PRINT_CSS : ''}</style>`,
+  ].join('')
+  const content = opts.print
+    ? `<table class="print-frame"><thead><tr><td><div class="page-space"></div></td></tr></thead><tbody><tr><td><article>${body}</article></td></tr></tbody><tfoot><tr><td><div class="page-space"></div></td></tr></tfoot></table>`
+    : `<article>${body}</article>`
+  return `<!DOCTYPE html><html lang="ko"><head>${head}</head><body>${content}</body></html>`
+}
+
+/** 문서에 등록된 @font-face 중 글꼴 스택에 든 글꼴의 규칙을 모읍니다. */
+function fontFaceCssFor(stack: string): string {
+  const families = new Set(
+    stack
+      .split(',')
+      .map((f) => f.trim().replace(/^["']|["']$/g, '').toLowerCase())
+      .filter(Boolean),
+  )
+  const out: string[] = []
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue
+    }
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSFontFaceRule) {
+        const family = rule.style.getPropertyValue('font-family').trim().replace(/^["']|["']$/g, '').toLowerCase()
+        if (families.has(family)) out.push(rule.cssText)
+      }
+    }
+  }
+  return out.join('\n')
 }
 
 // ---------- 파일 저장 ----------
@@ -170,14 +247,14 @@ export function plainTextOf(text: string): string {
     .join('\n')
 }
 
-async function noteHtml(note: Note, text: string): Promise<string> {
+async function noteBodyHtml(note: Note, text: string): Promise<string> {
   const atts = await db.attachments.where('noteId').equals(note.id).toArray()
   const urls = new Map<string, string>()
   for (const a of atts) urls.set(a.id, await blobToDataUrl(a.blob))
-  return htmlDocument(note.title, renderNoteHtml(text, (id) => urls.get(id)))
+  return renderNoteHtml(text, (id) => urls.get(id))
 }
 
-export async function exportNote(note: Note, text: string, format: ExportFormat) {
+export async function exportNote(note: Note, text: string, format: ExportFormat, fontStack?: string) {
   const name = safeFileName(note.title)
   if (format === 'md') {
     const { text: md, files } = await markdownWithAssets(text, note.id)
@@ -190,28 +267,38 @@ export async function exportNote(note: Note, text: string, format: ExportFormat)
     return saveFile(await zip.generateAsync({ type: 'blob' }), `${name}.zip`)
   }
   if (format === 'txt') return saveFile(new Blob([plainTextOf(text)], { type: 'text/plain;charset=utf-8' }), `${name}.txt`)
-  const html = await noteHtml(note, text)
-  if (format === 'html') return saveFile(new Blob([html], { type: 'text/html;charset=utf-8' }), `${name}.html`)
-  printHtml(html)
+  const body = await noteBodyHtml(note, text)
+  if (format === 'html') {
+    const html = htmlDocument(note.title, body, { fontStack })
+    return saveFile(new Blob([html], { type: 'text/html;charset=utf-8' }), `${name}.html`)
+  }
+  await printHtml(
+    htmlDocument(note.title, body, {
+      print: true,
+      fontStack,
+      fontFaceCss: fontStack ? fontFaceCssFor(fontStack) : undefined,
+      baseHref: `${location.origin}/`,
+    }),
+  )
 }
 
-/** PDF: 인쇄 대화상자에서 "PDF로 저장"을 고릅니다. */
-export function printHtml(html: string) {
+/** PDF: 숨긴 iframe에 문서를 그리고 인쇄 대화상자를 엽니다. 대화상자에서 "PDF로 저장"을 고릅니다. */
+export async function printHtml(html: string) {
   const iframe = document.createElement('iframe')
-  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
   document.body.appendChild(iframe)
   const doc = iframe.contentDocument!
   doc.open()
   doc.write(html)
   doc.close()
-  const go = () => {
-    iframe.contentWindow?.focus()
-    iframe.contentWindow?.print()
-    setTimeout(() => iframe.remove(), 60_000)
-  }
-  const imgs = [...doc.images]
-  if (!imgs.length) setTimeout(go, 50)
-  else Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r))))).then(go)
+  const imgs = Array.from(doc.images)
+  await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r)))))
+  // 글꼴이 늦게 오면 대체 글꼴로 찍히므로 기다립니다. (최대 3초)
+  await Promise.race([doc.fonts?.ready, new Promise((r) => setTimeout(r, 3000))])
+  iframe.contentWindow?.focus()
+  iframe.contentWindow?.print()
+  setTimeout(() => iframe.remove(), 60_000)
 }
 
 export async function copyNoteAs(text: string, format: 'md' | 'txt' | 'html') {

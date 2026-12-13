@@ -436,6 +436,7 @@ const SHORTCUTS: [string, string][] = [
   ['편집기만 / 목록+편집기 / 전체 보기', '⌃1 / ⌃2 / ⌃3'],
   ['노트 정보', `⇧${modKey}I`],
   ['노트 고정', `⇧${modKey}P`],
+  ['노트 인쇄·PDF로 저장', `${modKey}P`],
   ['노트 복제', `⇧${modKey}D`],
   ['휴지통으로 이동', `${modKey}⌫`],
   ['설정', `${modKey},`],
