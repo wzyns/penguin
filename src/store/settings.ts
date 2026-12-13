@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lineHeight: 1.6,
   lineWidth: 42,
   paragraphSpacing: 0.4,
-  hideMarkdown: false,
+  hideMarkdown: true,
   spellcheck: false,
   autoCloseMarkup: true,
   newNoteHeading: true,
@@ -68,7 +68,16 @@ export const useSettings = create<SettingsStore>()(
       set: (patch) => set(patch),
       reset: () => set(DEFAULT_SETTINGS),
     }),
-    { name: 'penguin-settings', version: 1 },
+    {
+      name: 'penguin-settings',
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = (persisted ?? {}) as Partial<SettingsStore>
+        // v2: '마크다운 숨기기'를 기본으로 켭니다. 이전에 저장된 설정에도 적용합니다.
+        if (version < 2) state.hideMarkdown = true
+        return state as SettingsStore
+      },
+    },
   ),
 )
 
